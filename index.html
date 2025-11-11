@@ -3,30 +3,158 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Persona 3 — Lyrics (Warm Handoff + Reliable Audio)</title>
+  <title>Persona 3 Reload — Lyrics + LRC + Outro Visual + Birthday Slider</title>
   <style>
-    :root{ --accent:#bff6ff; --bg-overlay:rgba(0,0,0,0.36); }
-    html,body{height:100%;margin:0;background:#000;font-family:'Poppins',sans-serif;overflow:hidden}
-    #player,#fade,#spotify-room,#outro-player{position:fixed;top:0;left:0;width:100%;height:100%}
+    :root{
+      --accent: #bff6ff;
+      --accent-strong: #8fe8ff;
+      --bg-overlay: rgba(0,0,0,0.36);
+
+      /* Slider variables (card-style) */
+      --card-scroll-duration: 28s; /* default continuous scroll duration */
+      --card-gap: 18px;
+      --card-width: 300px;
+      --card-height: 180px;
+      --card-radius: 10px;
+    }
+
+    html,body{height:100%;margin:0;background:#000;font-family:'Poppins',sans-serif;overflow:hidden;color:#e6f7fb}
+    #player,#fade,#spotify-room{position:fixed;top:0;left:0;width:100%;height:100%}
     #player{z-index:10}
-    #fade{background:#fff;z-index:120;opacity:0;pointer-events:none;transition:opacity .5s ease}
-    #spotify-room{background:url('https://i.pinimg.com/1200x/0d/1b/63/0d1b6324b928d47c219ded2f98a1dc53.jpg') center/cover no-repeat;display:flex;align-items:center;justify-content:center;flex-direction:column;opacity:0;z-index:1;transition:opacity .8s ease}
-    .lyric-line{ position:absolute; top:40%; left:50%; transform:translate(-50%,-50%); width:92%; max-width:1100px; text-align:center; z-index:20; pointer-events:none; display:flex; align-items:center; justify-content:center; }
-    .bg-pill{ display:inline-block; background:var(--bg-overlay); padding:14px 28px; border-radius:40px; backdrop-filter: blur(6px) saturate(120%); -webkit-backdrop-filter: blur(6px) saturate(120%); border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 30px rgba(0,0,0,0.6); max-width:100%; }
-    .lyric-text{ display:inline-block; font-weight:900; color:var(--accent); font-size: clamp(16px,5.4vw,44px); line-height:1.02; letter-spacing:0.6px; white-space:normal; max-width:92vw; transform-origin:center; will-change:transform,opacity; }
-    .popup{ position:absolute; left: calc(50% + 46%); top:40%; transform: translate(-6px,-50%); background: rgba(255,255,255,0.06); color:#fff; padding:8px 12px; border-radius:12px; font-weight:800; font-size: clamp(11px,2.4vw,16px); opacity:0; pointer-events:none; transition: transform .28s cubic-bezier(.22,.9,.32,1), opacity .24s ease; backdrop-filter: blur(6px); border:1px solid rgba(255,255,255,0.03); z-index:22; }
+    #fade{background:#fff;z-index:100;opacity:0;pointer-events:none;transition:opacity .5s ease}
+    #spotify-room{
+      background:url('https://i.pinimg.com/1200x/0d/1b/63/0d1b6324b928d47c219ded2f98a1dc53.jpg') center/cover no-repeat;
+      display:flex;
+      align-items:flex-start;        /* allow content flow from top */
+      justify-content:center;
+      flex-direction:column;
+      opacity:0;
+      z-index:1;
+      transition:opacity .8s ease;
+      padding-top: 64px; /* give a bit of top space for the intro area */
+      box-sizing: border-box;
+    }
+
+    .lyric-line{
+      position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
+      width:92%;max-width:1100px;text-align:center;z-index:20;pointer-events:none;display:flex;align-items:center;justify-content:center;
+    }
+    .bg-pill{
+      display:inline-block;background:var(--bg-overlay);padding:14px 28px;border-radius:40px;
+      backdrop-filter: blur(6px) saturate(120%);-webkit-backdrop-filter: blur(6px) saturate(120%);
+      border:1px solid rgba(255,255,255,0.04);box-shadow:0 12px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      max-width:100%;
+    }
+    .lyric-text{
+      display:inline-block;font-weight:900;color:var(--accent);font-size:clamp(16px,5.4vw,44px);line-height:1.02;
+      letter-spacing:0.6px;text-shadow:0 6px 28px rgba(0,150,200,0.08),0 1px 0 rgba(255,255,255,0.02);
+      -webkit-text-stroke:0.6px rgba(0,0,0,0.12);white-space:normal;max-width:92vw;display:block;transform-origin:center;will-change:transform,opacity;
+    }
+
+    /* Popup */
+    .popup { position:absolute; left: calc(50% + 46%); top: 40%; transform: translate(-6px,-50%); background: rgba(255,255,255,0.06); color: #fff; padding:8px 12px; border-radius:12px; font-weight:800; font-size: clamp(11px,2.4vw,16px); opacity:0; pointer-events:none; transition: transform .28s cubic-bezier(.22,.9,.32,1), opacity .24s ease; backdrop-filter: blur(6px); border:1px solid rgba(255,255,255,0.03); z-index:22; }
     .popup.show{ opacity:1; transform: translate(6px,-50%) scale(1); }
-    .panel{ position:fixed; right:12px; top:12px; width:300px; z-index:200; background:rgba(0,0,0,0.54); padding:10px; border-radius:10px; color:#cff; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.6) }
-    .panel .btn{ background:#00bcd4; border:none; color:#001; padding:6px 8px; border-radius:6px; cursor:pointer; font-weight:700 }
-    /* outro container styles */
-    #outro-player{ display:none; z-index:40; background: #000; opacity:0; transition: opacity .9s ease; pointer-events:none; }
-    #outro-player .frame-wrap{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
-    #outro-player iframe { width:100%; height:100%; border:0; display:block; }
-    /* audio enable overlay */
-    #audio-enable-overlay { display:none; position:fixed; inset:0; z-index:9999; align-items:center; justify-content:center; background: rgba(0,0,0,0.65); }
-    #audio-enable-overlay .card { background:rgba(255,255,255,0.04); padding:18px 22px; border-radius:12px; text-align:center; color:#fff; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
-    #audio-enable-overlay button { background:#00bcd4; border:none; color:#001; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:700; margin-top:8px; }
-    @media (max-width:700px){ .popup{ left: calc(50% + 36%); top:44% } .panel{ left:8px; right:8px; width:auto; top:8px } }
+
+    .panel{ position:fixed; right:12px; top:12px; width:300px; z-index:200; background:rgba(0,0,0,0.55); padding:10px; border-radius:10px; color:#cff; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.6) }
+    .panel .btn{ background:#00bcd4;border:none;color:#001;padding:6px 8px;border-radius:6px;cursor:pointer;font-weight:700 }
+
+    /* outro embed container */
+    #outro-embed { position: absolute; inset: 0; display:none; z-index:30; background: rgba(0,0,0,0.0); pointer-events:none; }
+    #outro-embed iframe{ width:100%; height:100%; border:0; display:block }
+
+    /* ---------- Slider (card full-image) Styles ---------- */
+    /* place slider inside spotify-room under the spotify iframe */
+    .card-slider-wrapper {
+      width: min(980px, 94vw);
+      box-sizing: border-box;
+      margin: 14px 0 28px;
+      padding: 12px 0;
+      z-index: 15;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .card-slider {
+      width: 100%;
+      height: calc(var(--card-height) + 24px);
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.28);
+      display: block;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .card-marquee { position: absolute; inset:0; display:flex; align-items:center; overflow:hidden; }
+    .card-track {
+      display:flex;
+      gap: var(--card-gap);
+      align-items:center;
+      padding: 12px;
+      animation: card-scroll var(--card-scroll-duration) linear infinite;
+      will-change: transform;
+    }
+    @keyframes card-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); } /* duplicated track */
+    }
+    .card-marquee:hover .card-track,
+    .card-marquee:focus-within .card-track,
+    .card-marquee[data-paused="true"] .card-track { animation-play-state: paused; }
+
+    .card {
+      width: var(--card-width);
+      height: var(--card-height);
+      background: #fff;
+      border-radius: var(--card-radius);
+      padding: 10px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      flex: 0 0 auto;
+      border: 1px solid rgba(8,16,20,0.06);
+    }
+    .card img { width:100%; height:100%; object-fit: contain; display:block; transition: transform 600ms ease; }
+    .card:hover img, .card:focus-within img { transform: scale(1.02); }
+
+    .card-controls {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      z-index: 25;
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .card-controls .btn {
+      background: rgba(0,0,0,0.55);
+      color: var(--accent);
+      padding: 8px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    .card-controls .speed {
+      display:flex; flex-direction:column; gap:4px; align-items:center; color:#cfe;
+      font-size:12px;
+    }
+    .card-controls input[type="range"] { width:140px; }
+
+    /* responsive */
+    @media (max-width:820px){
+      :root { --card-width: 220px; --card-height: 140px; --card-scroll-duration: 22s; }
+    }
+    @media (max-width:520px){
+      :root { --card-width: 160px; --card-height: 120px; --card-scroll-duration: 18s; }
+    }
+    /* ---------- End slider styles ---------- */
+
+    @media (max-width:700px){
+      .lyric-line { top:44% }
+      .popup { left: calc(50% + 36%); top: 44% }
+      .panel { left:8px; right:8px; width:auto; top:8px }
+    }
   </style>
 </head>
 <body>
@@ -35,9 +163,31 @@
   <div id="fade"></div>
 
   <div id="spotify-room">
+    <!-- Spotify embed (unchanged) -->
     <iframe id="spotify" src="https://open.spotify.com/embed/track/4pjFNyjGaoKgLTnndISP6V?utm_source=generator"
-      width="100%" height="152" frameborder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+      width="100%" height="152" frameborder="0" allowfullscreen=""
+      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy">
+    </iframe>
 
+    <!-- Card-style slider placed directly under the Spotify embed -->
+    <div class="card-slider-wrapper" aria-hidden="false">
+      <div class="card-slider" id="birthday-slider">
+        <div class="card-controls">
+          <button class="btn" id="cardPlayPause" aria-pressed="false" title="Pause/Play">⏸</button>
+          <div class="speed" title="Scroll speed">
+            <span style="font-weight:700;color:var(--accent);font-size:13px">Speed</span>
+            <input id="cardSpeed" type="range" min="8" max="80" step="1" value="28" />
+          </div>
+        </div>
+        <div class="card-marquee" id="cardMarquee" tabindex="0" data-paused="false" aria-label="Birthday images marquee">
+          <div class="card-track" id="cardTrack" role="list" aria-label="birthday image track">
+            <!-- slides injected by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Existing lyric overlay + popup (unchanged) -->
     <div class="lyric-line" id="lyric">
       <div class="bg-pill">
         <span class="lyric-text" id="lyric-text"></span>
@@ -45,48 +195,25 @@
     </div>
 
     <div class="popup" id="popup">POP</div>
-  </div>
 
-  <div id="outro-player" aria-hidden="true">
-    <div class="frame-wrap" id="outro-frame-wrap"></div>
-  </div>
-
-  <div id="audio-enable-overlay">
-    <div class="card">
-      <div style="font-size:18px;margin-bottom:8px;">Click to enable audio</div>
-      <button id="audio-enable-btn">Enable audio</button>
-    </div>
+    <!-- Outro embed container (visual only). Hidden by default; we'll show it at the final-line moment -->
+    <div id="outro-embed" aria-hidden="true"></div>
   </div>
 
   <div class="panel" id="controls">
+    <h3>Lyrics — Vibe</h3>
     <div class="row">
       <button class="btn" id="previewToggle">Stop Preview</button>
     </div>
     <label><input type="checkbox" id="halfCheck" /> Use first half of each line</label>
     <label><input type="checkbox" id="everyOtherCheck" /> Keep every other line</label>
-    <small>Auto-start ≈ 21.2s. Hidden audio is preloaded and crossfaded; click "Enable audio" if browser blocks unmute.</small>
+    <small>Auto-start ≈ 21.2s. Lyrics are hardcoded; outro visual plays muted from 1:48–2:00 or as configured.</small>
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
+
   <script>
-    // === CONFIG ===
-    const INTRO_VIDEO_ID = 'xFtdhQoOMH0';
-    const COLOR_VIDEO_ID = 'N0o8H_5PK84';
-    const OUTRO_VIDEO_ID = 'xFtdhQoOMH0';
-    const OUTRO_VIDEO_START_SEC = 108;
-    const OUTRO_VIDEO_STOP_SEC = 120;
-    const AUTO_START_SEC = 21.2;
-    const HIDDEN_PRELOAD_AT = 18.0; // create hidden audio at this intro time so it can warm up
-    const OUTRO_TRIGGER_SEC = 193.0; // 3:13
-
-    // === STATE ===
-    let player = null;
-    let colorNightPlayer = null;
-    let outroPlayer = null;
-    let raf = null;
-    let previewing = true;
-
-    // parsedLyrics: full list from your earlier submission (paste full set)
+    // --- CORRECTED parsedLyrics array (kept from previous file) ---
     const parsedLyrics = [
       { timeMs: 21200, text: "Time to shine, and I'm down to ride" },
       { timeMs: 23000, text: "I'm gonna drive until the break of dawn, riding out" },
@@ -94,9 +221,9 @@
       { timeMs: 27100, text: "Whatever it is I gotta do" },
       { timeMs: 28000, text: "Riding out until the day I meet you, I'm riding out." },
       { timeMs: 31000, text: "I loop up in the sky" },
-      { timeMs: 32000, text: "(Sky)", meta: { popupBeside:true } },
+      { timeMs: 32000, text: "(Sky)", meta: { popupBeside: true } },
       { timeMs: 32300, text: 'Ask a lot of, "Why?"' },
-      { timeMs: 33000, text: "(Why?)", meta: { popupBeside:true } },
+      { timeMs: 33000, text: "(Why?)", meta:{ popupBeside:true } },
       { timeMs: 34000, text: "But never let it faze me, I'm keeping good vibes" },
       { timeMs: 36000, text: "When I'm on the road, watch our for all surprises" },
       { timeMs: 38000, text: "Whatever divides us" },
@@ -159,290 +286,285 @@
       { timeMs: 175500, text: "The hour hand turns high" },
       { timeMs: 177000, text: "So, goodnight" },
       { timeMs: 180000, text: "Let me sing a lullaby now" },
-      { timeMs: 187000, text: "I'll be singing, baby" },
-      { timeMs: 193000, text: "FINAL-OUTRO-MARKER" }
+      { timeMs: 187000, text: "I'll be singing, baby" }
     ];
 
-    // DOM refs
-    const lyricTextEl = document.getElementById('lyric-text');
-    const popupEl = document.getElementById('popup');
-    const audioEnableOverlay = document.getElementById('audio-enable-overlay');
-    const audioEnableBtn = document.getElementById('audio-enable-btn');
+    // config for outro & auto-start (unchanged)
+    const AUTO_START_SEC = 21.2;
+    const OUTRO_TRIGGER_SEC = 193.0;
+    const OUTRO_VIDEO_ID = 'xFtdhQoOMH0';
+    const OUTRO_VIDEO_START = 108;
+    const OUTRO_VIDEO_STOP = 120;
 
-    // ====== UTIL ======
-    function crossfadeInYT(playerApi, targetVol = 85, duration = 1200) {
-      try { playerApi.setVolume(0); } catch (e) {}
-      const steps = Math.max(6, Math.floor(duration / 80));
-      let step = 0;
-      const timer = setInterval(() => {
-        step++;
-        const vol = Math.round((step / steps) * targetVol);
-        try { playerApi.setVolume(vol); } catch (e) {}
-        if (step >= steps) clearInterval(timer);
-      }, duration / steps);
-      return timer;
+    // YouTube + lyrics code (kept as in earlier patched file)
+    let player, colorNightPlayer, outroPlayer;
+    let raf = null;
+    let outroShown = false;
+    let lyricsStartedFromIntro = false;
+
+    function halfLineByWords(text) {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length <= 1) return text;
+      const half = Math.ceil(words.length / 2);
+      return words.slice(0, half).join(' ');
+    }
+    function applyTransforms(list) {
+      let out = list.slice();
+      if (document.getElementById('everyOtherCheck') && document.getElementById('everyOtherCheck').checked) out = out.filter((_,i) => i % 2 === 0);
+      if (document.getElementById('halfCheck') && document.getElementById('halfCheck').checked) out = out.map(l => ({ ...l, text: halfLineByWords(l.text) }));
+      return out;
     }
 
-    function showAudioEnableOverlay() { audioEnableOverlay.style.display = 'flex'; }
-    function hideAudioEnableOverlay() { audioEnableOverlay.style.display = 'none'; }
-
-    function removeIntroVisualGracefully(playerDivId = 'player', fadeMs = 520) {
-      const pDiv = document.getElementById(playerDivId);
-      if (!pDiv) return;
-      try {
-        try { if (player && typeof player.pauseVideo === 'function') player.pauseVideo(); } catch(e){}
-        try { if (player && typeof player.mute === 'function') player.mute(); } catch(e){}
-        pDiv.style.transition = `opacity ${fadeMs}ms ease`;
-        pDiv.style.opacity = '0';
-        pDiv.style.pointerEvents = 'none';
-        setTimeout(() => {
-          try { if (player && typeof player.stopVideo === 'function') player.stopVideo(); } catch(e){}
-          const iframe = pDiv.querySelector('iframe');
-          if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
-          if (pDiv && pDiv.parentNode) pDiv.parentNode.removeChild(pDiv);
-        }, fadeMs + 80);
-      } catch (err) {
-        console.warn('removeIntroVisualGracefully error', err);
-        try { pDiv.style.display = 'none'; } catch(e){}
-      }
-    }
-
-    function showLyric(text) {
-      lyricTextEl.textContent = text;
-      lyricTextEl.classList.remove('enter','vibe','glow');
-      void lyricTextEl.offsetWidth;
-      lyricTextEl.classList.add('enter');
-      setTimeout(()=> lyricTextEl.classList.add('vibe','glow'), 900);
-    }
-    function hideLyric() {
-      lyricTextEl.classList.remove('enter','vibe','glow');
-      setTimeout(()=> lyricTextEl.textContent = '', 300);
+    function showPopupNow(text, duration = 1200) {
+      const popupEl = document.getElementById('popup');
+      popupEl.textContent = text;
+      popupEl.classList.add('show');
+      setTimeout(() => popupEl.classList.remove('show'), duration);
     }
 
     function findActiveIndex(list, currentMs) {
-      for (let i = list.length - 1; i >= 0; i--) if (list[i].timeMs <= currentMs) return i;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].timeMs <= currentMs) return i;
+      }
       return -1;
     }
+    function showLyric(text) {
+      const lyricEl = document.getElementById('lyric-text');
+      lyricEl.textContent = text;
+      lyricEl.classList.remove('enter','vibe','glow');
+      void lyricEl.offsetWidth;
+      lyricEl.classList.add('enter');
+      setTimeout(()=> lyricEl.classList.add('vibe','glow'), 900);
+    }
+    function hideLyric() {
+      const lyricEl = document.getElementById('lyric-text');
+      lyricEl.classList.remove('enter','vibe','glow');
+      setTimeout(()=> lyricEl.textContent = '', 300);
+    }
 
-    // ====== OUTRO (muted visual) ======
-    function createOutroPlayer() {
-      if (outroPlayer) return;
-      const wrap = document.getElementById('outro-frame-wrap');
+    // getTimeSource helper to avoid freezes
+    function getTimeSource() {
+      try {
+        if (typeof YT !== 'undefined' && colorNightPlayer && typeof colorNightPlayer.getPlayerState === 'function') {
+          if (colorNightPlayer.getPlayerState() === YT.PlayerState.PLAYING) return colorNightPlayer;
+        }
+      } catch (e) {}
+      try {
+        if (typeof YT !== 'undefined' && player && typeof player.getPlayerState === 'function') {
+          if (player.getPlayerState() === YT.PlayerState.PLAYING) return player;
+        }
+      } catch (e) {}
+      if (colorNightPlayer && typeof colorNightPlayer.getCurrentTime === 'function') return colorNightPlayer;
+      return player;
+    }
+
+    function createOutroPlayerAndPlay() {
+      if (outroShown) return;
+      outroShown = true;
+      const container = document.getElementById('outro-embed');
+      container.style.display = 'block';
       const div = document.createElement('div');
       div.id = 'outro-yt-div';
       div.style.width = '100%'; div.style.height = '100%';
-      wrap.appendChild(div);
-
+      container.appendChild(div);
       outroPlayer = new YT.Player('outro-yt-div', {
-        height: '100%', width: '100%',
-        videoId: OUTRO_VIDEO_ID,
-        playerVars: {
-          autoplay: 0, controls: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, disablekb: 1, fs: 0
-        },
+        height: '100%', width: '100%', videoId: OUTRO_VIDEO_ID,
+        playerVars: { autoplay: 1, controls: 0, modestbranding: 1, rel: 0, start: OUTRO_VIDEO_START, end: OUTRO_VIDEO_STOP, playsinline:1, iv_load_policy:3, disablekb:1, fs:0 },
         events: {
-          onReady: () => { try { outroPlayer.mute(); } catch(e){} },
-          onStateChange: (e) => {
-            if (e.data === YT.PlayerState.ENDED) {
-              try { outroPlayer.pauseVideo(); } catch(e){}
-            }
-          }
+          onReady: function() { try { outroPlayer.mute(); outroPlayer.playVideo(); } catch(e){} },
+          onStateChange: function(e) { if (e.data === YT.PlayerState.ENDED) try{ outroPlayer.pauseVideo(); }catch{} }
         }
       });
-    }
-
-    function triggerOutroVisual() {
-      createOutroPlayer();
-      const container = document.getElementById('outro-player');
-      container.style.display = 'block';
-      const lyricContainer = document.getElementById('lyric');
-      lyricContainer.style.transition = 'opacity .7s ease';
-      lyricContainer.style.opacity = '0';
-      setTimeout(()=> hideLyric(), 740);
-      requestAnimationFrame(()=> container.style.opacity = '1');
-
-      try {
-        outroPlayer.loadVideoById({
-          videoId: OUTRO_VIDEO_ID,
-          startSeconds: OUTRO_VIDEO_START_SEC,
-          endSeconds: OUTRO_VIDEO_STOP_SEC,
-          suggestedQuality: 'hd1080'
-        });
-        outroPlayer.mute();
-        outroPlayer.playVideo();
-      } catch (err) {
-        try { outroPlayer.mute(); outroPlayer.seekTo(OUTRO_VIDEO_START_SEC, true); outroPlayer.playVideo(); } catch(e){ console.warn('outro fallback', e); }
-      }
-
-      const safety = setInterval(() => {
+      const safety = setInterval(()=> {
         try {
           if (!outroPlayer || !outroPlayer.getCurrentTime) return;
           const t = outroPlayer.getCurrentTime();
-          if (t >= (OUTRO_VIDEO_STOP_SEC - 0.05)) {
-            try { outroPlayer.pauseVideo(); } catch(e){}
-            clearInterval(safety);
-          }
-        } catch (_) {}
-      }, 160);
-      console.log('[outro] triggered (muted) from', OUTRO_VIDEO_START_SEC, 'to', OUTRO_VIDEO_STOP_SEC);
+          if (t >= OUTRO_VIDEO_STOP - 0.05) { try { outroPlayer.pauseVideo(); } catch(e){}; clearInterval(safety); }
+        } catch(_) {}
+      }, 200);
     }
 
-    // ====== Hidden color audio creation with warm-up handoff ======
-    function createHiddenAudioEarly() {
-      if (window._colorAudioContainerCreated) return;
-      window._colorAudioContainerCreated = true;
-
-      const audioContainer = document.createElement('div');
-      audioContainer.style.position = 'absolute';
-      audioContainer.style.left = '-9999px';
-      document.body.appendChild(audioContainer);
-
-      let _handoffDone = false;
-      colorNightPlayer = new YT.Player(audioContainer, {
-        height: '0', width: '0', videoId: COLOR_VIDEO_ID,
-        playerVars: { autoplay: 1, controls: 0, modestbranding: 1, loop: 1, playlist: COLOR_VIDEO_ID },
-        events: {
-          onReady: function() {
-            try {
-              colorNightPlayer.mute();
-              colorNightPlayer.setVolume(0);
-              colorNightPlayer.playVideo();
-              console.log('[hiddenAudio] created & play attempted (muted)');
-            } catch (e) { console.warn('[hiddenAudio] onReady err', e); }
-          },
-          onStateChange: function(e) {
-            try {
-              if (e.data === YT.PlayerState.PLAYING && !_handoffDone) {
-                console.log('[hiddenAudio] PLAYING event — starting warm-up check');
-                // Warm-up polling
-                const warmCheckInterval = 80;   // ms
-                const requiredWarmMs = 150;     // require >150ms progression
-                let warmAttempts = 0;
-                const warmMaxAttempts = 40;     // ~3.2s max
-                const warmTimer = setInterval(() => {
-                  warmAttempts++;
-                  try {
-                    const cur = (typeof colorNightPlayer.getCurrentTime === 'function') ? colorNightPlayer.getCurrentTime() : 0;
-                    const curMs = Math.floor(cur * 1000);
-                    console.log('[hiddenAudio] warm check', warmAttempts, 'timeMs=', curMs);
-                    if (curMs >= requiredWarmMs || warmAttempts >= warmMaxAttempts) {
-                      clearInterval(warmTimer);
-                      _handoffDone = true;
-                      // 1) remove intro visual smoothly
-                      removeIntroVisualGracefully('player', 520);
-                      console.log('[handoff] removeIntroVisualGracefully called');
-                      // 2) attempt unmute + crossfade
-                      try {
-                        colorNightPlayer.unMute();
-                        crossfadeInYT(colorNightPlayer, 85, 1200);
-                        console.log('[handoff] unMute + crossfade attempted');
-                      } catch (err) {
-                        console.warn('[handoff] unMute blocked, showing overlay', err);
-                        showAudioEnableOverlay();
-                      }
-                      // 3) show spotify-room visuals
-                      const spotifyRoom = document.getElementById('spotify-room');
-                      if (spotifyRoom) spotifyRoom.style.opacity = '1';
-                      // 4) ensure outro prepared and start auto-start watcher
-                      createOutroPlayer();
-                      scheduleAutoStartOnAudio();
-                    }
-                  } catch (err) { console.warn('[hiddenAudio] warm timer error', err); }
-                }, warmCheckInterval);
-              }
-            } catch (err) { console.warn('[hiddenAudio] onStateChange outer error', err); }
-          }
-        }
-      });
-    }
-
-    function watchIntroForPreload() {
-      const waiter = setInterval(() => {
-        try {
-          if (!player || !player.getCurrentTime) return;
-          const t = player.getCurrentTime();
-          if (t >= HIDDEN_PRELOAD_AT && !window._colorAudioContainerCreated) {
-            clearInterval(waiter);
-            console.log('[watchIntro] creating hidden audio at intro time', t);
-            createHiddenAudioEarly();
-          }
-        } catch (e) {}
-      }, 120);
-    }
-
-    function scheduleAutoStartOnAudio() {
-      if (!colorNightPlayer || !colorNightPlayer.getCurrentTime) return;
-      let autoCheck = setInterval(() => {
-        try {
-          const t = colorNightPlayer.getCurrentTime();
-          if (t >= AUTO_START_SEC) {
-            clearInterval(autoCheck);
-            console.log('[autoStart] color audio reached', t);
-            try { colorNightPlayer.unMute(); crossfadeInYT(colorNightPlayer, 85, 1200); } catch (e) { console.warn('autoStart unmute blocked', e); showAudioEnableOverlay(); }
-            startSyncLoop();
-          }
-        } catch (e) { console.warn('autoStart check err', e); }
-      }, 180);
-    }
-
-    // ====== Lyrics sync ======
+    // main sync loop
     function startSyncLoop() {
       if (raf) cancelAnimationFrame(raf);
+      const list = applyTransforms(parsedLyrics);
       let lastIndex = -1;
       function loop() {
-        const p = (colorNightPlayer && colorNightPlayer.getCurrentTime) ? colorNightPlayer : player;
+        const p = getTimeSource();
         let currentSec = 0;
-        try { if (p && p.getCurrentTime) currentSec = p.getCurrentTime(); } catch (e) {}
+        try { if (p && p.getCurrentTime) currentSec = p.getCurrentTime(); } catch {}
         const currentMs = Math.floor(currentSec * 1000);
-        const idx = findActiveIndex(parsedLyrics, currentMs);
+
+        parsedLyrics.forEach(entry => {
+          if (entry.meta && entry.meta.popupBeside) {
+            if (Math.abs(currentMs - entry.timeMs) < 220) showPopupNow(entry.text, entry.meta.duration || 1200);
+          }
+        });
+
+        const idx = findActiveIndex(list, currentMs);
         if (idx !== lastIndex) {
           lastIndex = idx;
-          if (idx >= 0 && parsedLyrics[idx].text) showLyric(parsedLyrics[idx].text);
+          if (idx >= 0) showLyric(list[idx].text);
           else hideLyric();
         }
-        if (currentSec >= OUTRO_TRIGGER_SEC && !document.getElementById('outro-player').dataset.triggered) {
-          document.getElementById('outro-player').dataset.triggered = '1';
-          triggerOutroVisual();
-        }
+
+        if (!outroShown && currentSec >= OUTRO_TRIGGER_SEC) createOutroPlayerAndPlay();
+
         raf = requestAnimationFrame(loop);
       }
       raf = requestAnimationFrame(loop);
     }
-
     function stopSyncLoop() { if (raf) cancelAnimationFrame(raf); raf = null; hideLyric(); }
 
-    // ====== YT API initial visible intro player ======
+    // YouTube players: visible intro + hidden color audio handoff (simple flow)
     function onYouTubeIframeAPIReady() {
       player = new YT.Player('player', {
-        height: '100%', width: '100%',
-        videoId: INTRO_VIDEO_ID,
+        height: '100%', width: '100%', videoId: 'xFtdhQoOMH0',
         playerVars: { autoplay: 1, start: 4, controls: 0, modestbranding: 1, rel: 0, fs: 0 },
-        events: { 'onStateChange': (e) => console.log('[intro] state', e.data) }
+        events: { 'onStateChange': onPlayerStateChange }
       });
-      watchIntroForPreload();
+
+      // fallback auto-start on intro timing
+      (function scheduleIntroAutoStart() {
+        const check = setInterval(() => {
+          try {
+            if (!player || typeof player.getCurrentTime !== 'function') return;
+            const t = player.getCurrentTime();
+            if (!lyricsStartedFromIntro && t >= AUTO_START_SEC) {
+              lyricsStartedFromIntro = true;
+              startSyncLoop();
+              clearInterval(check);
+            }
+          } catch (e) {}
+        }, 160);
+      })();
     }
     window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
 
-    // ====== Audio-enable overlay handler ======
-    audioEnableBtn.addEventListener('click', () => {
-      try {
-        if (colorNightPlayer && colorNightPlayer.unMute) {
-          colorNightPlayer.unMute();
-          colorNightPlayer.setVolume(85);
+    function onPlayerStateChange(event) {
+      if (event.data === YT.PlayerState.PLAYING) {
+        const checkTime = setInterval(() => {
+          try {
+            if (player.getCurrentTime && player.getCurrentTime() >= 28.5) {
+              clearInterval(checkTime);
+              const audioContainer = document.createElement('div');
+              audioContainer.style.position = 'absolute';
+              audioContainer.style.left = '-9999px';
+              document.body.appendChild(audioContainer);
+
+              colorNightPlayer = new YT.Player(audioContainer, {
+                height: '0', width: '0', videoId: 'N0o8H_5PK84',
+                playerVars: { autoplay: 1, controls: 0, modestbranding: 1, loop: 1, playlist: 'N0o8H_5PK84' },
+                events: {
+                  'onStateChange': function (e) {
+                    if (e.data === YT.PlayerState.PLAYING) {
+                      const fade = document.getElementById('fade');
+                      fade.style.opacity = 1;
+                      setTimeout(() => {
+                        try { player.stopVideo(); } catch(e){}
+                        const pDiv = document.getElementById('player'); if (pDiv) pDiv.style.display = 'none';
+                        document.getElementById('spotify-room').style.opacity = '1';
+                        fade.style.opacity = 0;
+                        if (!raf) startSyncLoop();
+                      }, 500);
+                    }
+                  }
+                }
+              });
+            }
+          } catch (err) {}
+        }, 50);
+      }
+    }
+
+    // UI hooks for preview toggle
+    document.addEventListener('DOMContentLoaded', () => {
+      const previewToggle = document.getElementById('previewToggle');
+      if (previewToggle) previewToggle.addEventListener('click', () => {
+        const btn = previewToggle;
+        if (raf) { stopSyncLoop(); btn.textContent = 'Start Preview'; } else { startSyncLoop(); btn.textContent = 'Stop Preview'; }
+      });
+    });
+
+    // ---------- Card-style slider JS ----------
+    (function initCardSlider(){
+      const images = [
+        "https://scontent.fceb9-1.fna.fbcdn.net/v/t1.6435-9/82623026_1043838309296039_9050101468312371200_n.jpg?_nc_cat=110&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeFvVZBjbNiLZ-kpnE-zlwwvPn2Z62uF1kw-fZnra4XWTF9QPy__GzDl7iUb5rDZIqYL9hrx0m1pF9xQL2ingbMO&_nc_ohc=JY6QQh4cGkEQ7kNvwFndTw2&_nc_oc=Admlj1l49QI59wJVqMGOMJOeFjEP_yOotcXYTyxb1MyGUWhknvM-OGemXsUuzTdBd0I&_nc_zt=23&_nc_ht=scontent.fceb9-1.fna&_nc_gid=G4sblkEsW9nX6nWq8eYH5Q&oh=00_AfjxHVbKijNVE5MG7-EUuGbIKoOqnzfBk4uIVueQrw6DkQ&oe=6939461F",
+        "https://scontent.fceb3-1.fna.fbcdn.net/v/t1.6435-9/51389671_796006550745884_9205549271196106752_n.jpg?_nc_cat=102&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeGTtZ7VvL-a9o1RwfKaFulXj7ozGSnEhCWPujMZKcSEJbTRKjhcA8pqKajZxXrO5NjIinxJ6hTyBxe8K5eeGGJ9&_nc_ohc=4hKMiUHTpO0Q7kNvwFQgDqq&_nc_oc=AdlMEJ2wgcRZ8P7aqtBQ0VyH-CFDzO35jAUcVZxBlb2hPmvJeiG_6s-47qOWtyd3beI&_nc_zt=23&_nc_ht=scontent.fceb3-1.fna&_nc_gid=QgvplStLJ6rou-1_voHlqA&oh=00_AfgqaLA9tbPUCc9COUGUlY3ev7AxaoeF8hyNX4nc2Ad1yA&oe=69397127",
+        "https://scontent.fceb9-1.fna.fbcdn.net/v/t1.6435-9/52115500_796006490745890_8296659480406392832_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeHvi-NOWoOeodCWV7uoOOmIvbdAhOQGzvK9t0CE5AbO8kv-AAVwOlwz2enLs1yU25FYScub_sN9CThgsMteTAYm&_nc_ohc=VPUQrMOTctwQ7kNvwERwA8K&_nc_oc=Adl7SVCPXgFSKwvN8zqfcODrzMs9oq0-OvEbIEcjonyjxJOqvyISaZwjqrdxNYVkf-w&_nc_zt=23&_nc_ht=scontent.fceb9-1.fna&_nc_gid=IPkbwQVTPvJTcZ4OJEs-ww&oh=00_AfjT14_SZ5lJBnz3Fd7JwXbtbc78bw7YDKEZoUsw8MtrEQ&oe=693958AF",
+        "https://scontent.fceb3-1.fna.fbcdn.net/v/t1.6435-9/75521921_411788916162822_8238269292643090432_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=cf85f3&_nc_eui2=AeFhKNKuiPORKa9R9NENhS84d8L_dp666Z53wv92nrrpnp-WT0YzvPYDxSfLbtaxqmBrTR0yy1Ec3EQK5FRWEIUq&_nc_ohc=5Cfs4vlpH5wQ7kNvwEPd2ET&_nc_oc=Adn_6bi0KXUYm9zGjxTRMfazfqqO7qIr31BMJK3g8HIOlvqHsSSTpxsKdu9k0s6Ovwg&_nc_zt=23&_nc_ht=scontent.fceb3-1.fna&_nc_gid=yaaQeuBlj06sJon1hwQvOA&oh=00_AfhEUR_Uv1rJWkxCSCjCeJX-UrQoEU9kkiZmhRERB1lfog&oe=6939708C",
+        "https://scontent.fceb9-1.fna.fbcdn.net/v/t1.6435-9/51489516_790233404656532_2233764249576931328_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=833d8c&_nc_eui2=AeEGQr5DHMBBjIamlYuM3Tj7qijsK_q6fF-qKOwr-rp8X5Bv7sSGlKkH4w5D77TTDUPHBFUlCruRnQx1GPuRTz9Y&_nc_ohc=QnuM51B9290Q7kNvwFYQMSx&_nc_oc=AdlEukxXnHqNL0h8UqsZ_-3u02JTACL4SA2W96I8mhfUsBITwuI25Z98Xz1MdBfuesU&_nc_zt=23&_nc_ht=scontent.fceb9-1.fna&_nc_gid=a6dQnqAeyi14bTiU8Y7iZA&oh=00_Afg5nSG0Fq7uuCbJuX6qutCT5V3AGQBbai-a5E-Uf5jujg&oe=693962B0",
+        "https://mhcscebu.edu.ph/wp-content/uploads/2020/09/THE-EDUCATING-COMMUNITYEC-1024x684.jpg",
+        "https://mhcscebu.edu.ph/wp-content/uploads/2020/09/ec-cOREGRP-1024x684.jpg",
+        "https://mhcscebu.edu.ph/wp-content/uploads/2020/09/ECcoregrp-1024x684.jpg",
+        "https://scontent.fceb3-1.fna.fbcdn.net/v/t39.30808-6/471189972_10232192700938295_5383889202445654031_n.jpg?_nc_cat=106&ccb=1-7&_nc_sid=cf85f3&_nc_ohc=yUV4pXfFakoQ7kNvwFpC_ug&_nc_oc=AdkeU9jWRm7wv_zCHS0retEbXFLvBXmiuAR4H2MJqQJYqiiLqoqeuJjhkFLqdsb9uIY&_nc_zt=23&_nc_ht=scontent.fceb3-1.fna&_nc_gid=r2uEm-HrEfwI-OwHcwJw-w&oh=00_AfjK2XpG-eTFjM7tzYOIQGe2-lGj0r5RiFcmIDM0VqrV_Q&oe=6918B3AD",
+        "https://scontent.fceb9-1.fna.fbcdn.net/v/t1.6435-9/78949856_10157203805238071_1831099920136798208_n.jpg?_nc_cat=107&ccb=1-7&_nc_sid=833d8c&_nc_ohc=JfaADFZotBoQ7kNvwEM98Oy&_nc_oc=AdnlTabX9ZB4LKV0MDjI7d4RxxNGWolUyke3kra6v_h6SbLCNVZYVaWZfuNRsxktHzY&_nc_zt=23&_nc_ht=scontent.fceb9-1.fna&_nc_gid=YuQQoOp7tWmY_hTi9ybnoA&oh=00_AfgIGH4Ux_YC_vqsfrI8zNTNhS-W6OVAHrDe4c6ukNWvCQ&oe=693A38AD",
+        "https://scontent.fceb9-1.fna.fbcdn.net/v/t39.30808-6/471770902_10161356089363071_3589002797932224358_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=833d8c&_nc_ohc=WGZkBVLsnTMQ7kNvwHmMqiY&_nc_oc=AdldcwPHRDUHQKqz3zjom9GRv1MATNbUlPnai_Aesc4V7hRkOfuNu9eSkNGoo-D5x-U&_nc_zt=23&_nc_ht=scontent.fceb9-1.fna&_nc_gid=YaUZInkLo_iPV6t7CJ51GA&oh=00_AfiinSUwH1vaGGJ6bjM8tlVyNUYtWV1AnpjgSFVGuGripQ&oe=6918C4F8"
+      ];
+
+      const track = document.getElementById('cardTrack');
+      const marquee = document.getElementById('cardMarquee');
+      const speedRange = document.getElementById('cardSpeed');
+      const playPauseBtn = document.getElementById('cardPlayPause');
+
+      function buildTrack() {
+        track.innerHTML = '';
+        const frag = document.createDocumentFragment();
+        images.forEach((src, i) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.tabIndex = 0;
+          const img = document.createElement('img');
+          img.alt = `Photo ${i+1}`;
+          img.loading = 'lazy';
+          img.src = src;
+          card.appendChild(img);
+          frag.appendChild(card);
+        });
+        // duplicate
+        const dup = frag.cloneNode(true);
+        track.appendChild(frag);
+        track.appendChild(dup);
+      }
+
+      function setDuration(seconds) {
+        const v = Math.max(4, Number(seconds) || 28);
+        document.documentElement.style.setProperty('--card-scroll-duration', v + 's');
+      }
+
+      buildTrack();
+      setDuration(speedRange.value);
+
+      marquee.addEventListener('mouseenter', ()=> marquee.setAttribute('data-paused','true'));
+      marquee.addEventListener('mouseleave', ()=> {
+        if (!marquee.hasAttribute('data-manual-pause')) marquee.setAttribute('data-paused','false');
+      });
+      marquee.addEventListener('focusin', ()=> marquee.setAttribute('data-paused','true'));
+      marquee.addEventListener('focusout', ()=> {
+        if (!marquee.hasAttribute('data-manual-pause')) marquee.setAttribute('data-paused','false');
+      });
+
+      speedRange.addEventListener('input', (e) => setDuration(e.target.value));
+
+      playPauseBtn.addEventListener('click', () => {
+        const manual = marquee.getAttribute('data-manual-pause') === 'true';
+        if (manual) {
+          marquee.removeAttribute('data-manual-pause');
+          marquee.setAttribute('data-paused','false');
+          playPauseBtn.textContent = '⏸';
+          playPauseBtn.setAttribute('aria-pressed','false');
+        } else {
+          marquee.setAttribute('data-manual-pause','true');
+          marquee.setAttribute('data-paused','true');
+          playPauseBtn.textContent = '▶';
+          playPauseBtn.setAttribute('aria-pressed','true');
         }
-        hideAudioEnableOverlay();
-        if (!raf) startSyncLoop();
-      } catch (e) { console.warn('enable click error', e); }
-    });
+      });
 
-    // ====== Preview toggle ======
-    document.getElementById('previewToggle').addEventListener('click', () => {
-      previewing = !previewing;
-      document.getElementById('previewToggle').textContent = previewing ? 'Stop Preview' : 'Start Preview';
-      if (previewing) startSyncLoop(); else stopSyncLoop();
-    });
-
-    // expose helpers for debugging
-    window._persona3 = { createHiddenAudioEarly, removeIntroVisualGracefully, triggerOutroVisual, parsedLyrics, AUTO_START_SEC };
+      // expose API for further tweaks
+      window._birthdayFullBox = { buildTrack, setDuration, images, trackElement: track };
+    })();
+    // ---------- End slider JS ----------
   </script>
 </body>
 </html>
